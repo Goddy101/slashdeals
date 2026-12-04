@@ -13,7 +13,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { title, price, imageUrl, dealId, isFlashBump } = await request.json();
+    // We don't even need the raw imageUrl from the frontend anymore
+    const { title, price, dealId, isFlashBump } = await request.json();
 
     // 2. Security Check: Ensure the deal actually belongs to this user and is active
     const { data: deal } = await supabase
@@ -31,13 +32,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Cannot broadcast inactive deals' }, { status: 400 });
     }
 
-    // 3. Fire the Broadcast!
-    const dealUrl = `${process.env.NEXT_SITE_URL}/deal/${deal.id}`;
+    // 3. Fire the Broadcast with the DYNAMIC FLYER!
+    const appUrl = process.env.NEXT_SITE_URL || 'https://slashdeals.com.ng';
+    const dealUrl = `${appUrl}/deal/${deal.id}`;
+    
+    // 🚀 THE MAGIC: Generate the high-res square flyer on the fly
+    const flyerUrl = `${appUrl}/api/flyer/generate?deal_id=${deal.id}&format=square`;
     
     await broadcastDealToTelegram({
       title,
       price,
-      imageUrl,
+      imageUrl: flyerUrl, // Pass the flyer instead of the raw photo!
       dealUrl,
       isFlashBump
     });
